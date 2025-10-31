@@ -1,32 +1,50 @@
-import { GalleryVerticalEnd } from "lucide-react"
+'use client'
 
-import { LoginForm } from "@/components/login-form"
+import { authClient } from "@/lib/auth.client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export default function LoginPage() {
+export default function RegisterForm() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  function handleRegister(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get("name") as string;
+    const email = formData.get("email") as string;
+    const senha = formData.get("senha") as string;
+
+    authClient.signUp.email(
+      {
+        name,
+        email,
+        password: senha,
+      },
+      {
+        onSuccess: () => router.push("/dashboard"),
+        onRequest: () => setLoading(true),
+        onResponse: () => setLoading(false),
+        onError: (ctx) => setError(ctx.error.message),
+      }
+    );
+  }
+
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="flex flex-col gap-4 p-6 md:p-10">
-        <div className="flex justify-center gap-2 md:justify-start">
-          <a href="#" className="flex items-center gap-2 font-medium">
-            <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
-              <GalleryVerticalEnd className="size-4" />
-            </div>
-            Acme Inc.
-          </a>
-        </div>
-        <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-xs">
-            <LoginForm />
-          </div>
-        </div>
-      </div>
-      <div className="bg-muted relative hidden lg:block">
-        <img
-          src="/placeholder.svg"
-          alt="Image"
-          className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
-        />
-      </div>
-    </div>
-  )
+    <form onSubmit={handleRegister} className="flex flex-col gap-4">
+      <Input name="name" placeholder="Nome" required />
+      <Input name="email" placeholder="E-mail" type="email" required />
+      <Input name="senha" placeholder="Senha" type="password" required />
+
+      <Button disabled={loading}>
+        {loading ? <Spinner /> : "Registrar"}
+      </Button>
+
+      {error && <p className="text-red-500 text-sm">{error}</p>}
+    </form>
+  );
 }
